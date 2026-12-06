@@ -10,7 +10,7 @@ def test_public_routes_return_200(client, app):
     for rule in public_get_rules(app):
         if "<" in rule.rule:
             if rule.endpoint == "data":
-                for name in ("catalog.json", "trailers.json"):
+                for name in ("movies.json",):
                     path = f"/data/{name}"
                     resp = client.get(path)
                     checked.append(path)

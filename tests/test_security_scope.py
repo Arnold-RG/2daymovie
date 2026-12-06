@@ -42,35 +42,32 @@ def test_robots_allows_site_and_hides_operator_endpoints(client):
 def test_privacy_and_rights_notes_are_on_the_page(client):
     html = client.get("/").get_data(as_text=True)
     assert 'id="privacy"' in html
-    for phrase in ("no accounts", "no tracking cookies of its own", "sets no cookies", "youtube-nocookie.com",
-                   "play automatically, muted", "YouTube may set its own cookies", "localStorage", "tdm.hero.v2",
+    for phrase in ("no accounts", "no cookies of our own", "youtube-nocookie.com",
+                   "YouTube may set its own cookies", "localStorage", "tdm.mylist.v1", "tdm.watch.v2",
                    "rehosted", "YouTube's Terms of Service"):
         assert phrase in html, phrase
 
 
 def test_site_sets_no_cookies(client):
-    for path in ("/", "/data/catalog.json", "/static/js/app.js", "/nope", "/robots.txt"):
+    for path in ("/", "/data/movies.json", "/static/js/app.js", "/nope", "/robots.txt"):
         assert "Set-Cookie" not in client.get(path).headers, path
 
 
-def test_local_storage_holds_only_ui_preferences():
-    js = "".join((ROOT / "static/js" / f).read_text() for f in ("app.js", "hero.js", "search.js", "mobile.js"))
+def test_local_storage_holds_only_my_list_and_watch_progress():
+    js = (ROOT / "static/js" / "app.js").read_text()
     assert "document.cookie" not in js and "sessionStorage" not in js
-    keys = set(re.findall(r'(?:STORE|LEGACY|LIST)_KEY = "([^"]+)"', js))
-    assert keys == {"tdm.hero.v2", "tdm.hero.v1", "tdm.mylist.v1"}
-    assert set(re.findall(r"localStorage\.\w+\(([^,)]+)", js)) == {"STORE_KEY", "LEGACY_KEY", "LIST_KEY"}
-    # My List stores only catalog ids that exist, capped, as a JSON array
-    assert "localStorage.setItem(LIST_KEY, JSON.stringify(ids))" in js and "byId.has(id)" in js and "LIST_MAX" in js
-    assert "localStorage.removeItem(LEGACY_KEY)" in js, "old v1 preferences are dropped"
-    saved = set(re.findall(r"prefs\.save\(\{\s*(\w+)", js))
-    assert saved <= {"sound", "volume", "brightness", "size", "still"}, saved  # still: a reduced-motion pause (boolean)
+    keys = set(re.findall(r'(?:LIST|WATCH)_KEY = "([^"]+)"', js))
+    assert keys == {"tdm.mylist.v1", "tdm.watch.v2"}
+    # only catalog ids that exist are ever read back, and both stores are capped
+    assert "byId.has(id)" in js and "slice(0, 200)" in js and "WATCH_MAX" in js
+    assert js.count("localStorage.") == 2  # one getItem and one setItem, both behind the store helper
 
 
 def test_third_party_notices_cover_bundled_icons():
     text = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
     assert "Material Design Icons" in text and "Apache License 2.0" in text
     static = [p for p in (ROOT / "static").rglob("*") if p.suffix in {".js", ".css"}]
-    assert sorted(p.name for p in static) == ["404.css", "app.css", "app.js", "hero.js", "mobile.js", "search.js"], \
+    assert sorted(p.name for p in static) == ["404.css", "app.css", "app.js"], \
         "new static JS/CSS must be listed in THIRD_PARTY_NOTICES.md if third-party"
 
 

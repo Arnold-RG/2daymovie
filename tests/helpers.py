@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DENYLIST = Path("/workspace/shared/2daymovie-channels.json")
 YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
-ALLOWED_TYPES = frozenset({"movies", "series", "kids", "cartoons", "ai", "wildlife"})
+ALLOWED_TYPES = frozenset({"movies"})
 TEXT_SUFFIXES = {
     ".html", ".htm", ".js", ".css", ".svg", ".txt", ".json", ".xml",
     ".md", ".jinja", ".j2", ".map",
