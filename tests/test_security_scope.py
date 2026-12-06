@@ -42,7 +42,7 @@ def test_robots_allows_site_and_hides_operator_endpoints(client):
 def test_privacy_and_rights_notes_are_on_the_page(client):
     html = client.get("/").get_data(as_text=True)
     assert 'id="privacy"' in html
-    for phrase in ("no accounts", "no cookies of our own", "youtube-nocookie.com",
+    for phrase in ("no accounts", "no cookies of our own", "www.youtube.com",
                    "YouTube may set its own cookies", "localStorage", "tdm.mylist.v1", "tdm.watch.v2",
                    "rehosted", "YouTube's Terms of Service"):
         assert phrase in html, phrase

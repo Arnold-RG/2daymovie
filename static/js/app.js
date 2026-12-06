@@ -1,10 +1,10 @@
 /* 2DayMovie: a movies-only streaming guide.
    One data file (data/movies.json), no framework. Everything the page shows is built with
-   textContent / DOM calls (no innerHTML), and every player is a sandboxed youtube-nocookie embed. */
+   textContent / DOM calls (no innerHTML), and every player is a sandboxed www.youtube.com embed. */
 (() => {
   "use strict";
 
-  const NOCOOKIE = "https://www.youtube-nocookie.com";
+  const YT_HOST = "https://www.youtube.com";
   const ROW_LIMIT = 30;       // cards per shelf before "See all"
   const PAGE_SIZE = 48;       // grid page
   const LIST_KEY = "tdm.mylist.v1";
@@ -573,7 +573,7 @@
     const f = document.createElement("iframe");
     f.setAttribute("sandbox", SANDBOX);
     const q = new URLSearchParams({ ...params, enablejsapi: "1", origin: location.origin });
-    f.src = `${NOCOOKIE}/embed/${encodeURIComponent(id)}?${q}`;
+    f.src = `${YT_HOST}/embed/${encodeURIComponent(id)}?${q}`;
     f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     f.allowFullscreen = true;
     f.title = title;

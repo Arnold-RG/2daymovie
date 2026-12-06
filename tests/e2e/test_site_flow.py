@@ -98,7 +98,7 @@ def test_home_genres_search_detail_and_continue_watching(site, browser, size, mo
     page.click("#detailPlay2")
     frame = page.locator("#playerFrame iframe")
     frame.wait_for()
-    assert "youtube-nocookie.com/embed/" in frame.get_attribute("src")
+    assert "www.youtube.com/embed/" in frame.get_attribute("src")
     assert frame.get_attribute("sandbox") == "allow-scripts allow-same-origin"
     page.keyboard.press("Escape")
     assert page.evaluate("!document.getElementById('detail').open")

@@ -19,7 +19,7 @@ under YouTube's Terms of Service. Nothing is downloaded or rehosted.
 | Component | Origin | Terms |
 |---|---|---|
 | YouTube IFrame Player API (`iframe_api`) | `https://www.youtube.com` | YouTube API Services Terms of Service: https://developers.google.com/youtube/terms/api-services-terms-of-service |
-| YouTube embedded player (videos, thumbnails) | `https://www.youtube-nocookie.com`, `https://i.ytimg.com` | YouTube Terms of Service; each video stays under its owner's rights |
+| YouTube embedded player (videos, thumbnails) | `https://www.youtube.com`, `https://i.ytimg.com` | YouTube Terms of Service; each video stays under its owner's rights |
 
 ## Python (server, CI, tooling; not shipped to browsers)
 

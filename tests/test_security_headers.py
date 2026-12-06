@@ -20,7 +20,7 @@ def test_content_security_policy_present(client):
     resp = client.get("/")
     csp = resp.headers.get("Content-Security-Policy", "")
     assert csp, "Content-Security-Policy is missing"
-    assert "frame-src" in csp and "youtube-nocookie.com" in csp
+    assert "frame-src" in csp and "https://www.youtube.com" in csp and "youtube-nocookie.com" not in csp
     assert "object-src" in csp and "none" in csp
     assert "base-uri" in csp
     assert "frame-ancestors" in csp
@@ -49,10 +49,10 @@ def test_clickjacking_protection_present(client):
     assert "frame-ancestors" in csp or xfo.upper() in {"DENY", "SAMEORIGIN"}
 
 
-def test_csp_frames_only_youtube_nocookie(client):
+def test_csp_frames_only_youtube_player(client):
     csp = client.get("/").headers["Content-Security-Policy"]
     directives = dict(d.strip().split(" ", 1) for d in csp.split(";") if d.strip())
-    assert directives["frame-src"] == "https://www.youtube-nocookie.com"
+    assert directives["frame-src"] == "https://www.youtube.com"
     assert directives["object-src"] == "'none'" and directives["base-uri"] == "'self'"
     assert directives["frame-ancestors"] == "'none'"
 

@@ -10,7 +10,7 @@ from. Forge owns any code or header changes.
 
 - Flask app (`app.py`), templates, `static/`, public data (`catalog.json`,
   `trailers.json`), CI, Render/Docker/K8s deploy files.
-- YouTube embeds must use `https://www.youtube-nocookie.com`, remain
+- YouTube embeds must use `https://www.youtube.com`, remain
   sandboxed, and must not rehost or download video files.
 - Secrets scan (pattern-based; values are not recorded here) and a
   `pip-audit` of `requirements.txt`.
@@ -32,13 +32,13 @@ object-src 'none';
 base-uri 'self';
 form-action 'self';
 frame-ancestors 'none';
-frame-src https://www.youtube-nocookie.com;
+frame-src https://www.youtube.com;
 upgrade-insecure-requests
 ```
 
 Notes:
 
-- `frame-src` must be **only** `https://www.youtube-nocookie.com`. Do not
+- `frame-src` must be **only** `https://www.youtube.com`. Do not
   allow `youtube.com` or `youtu.be` as frame sources.
 - Do not add `'unsafe-inline'` or `'unsafe-eval'`.
 - The current `templates/404.html` uses an inline `<style>` and an inline
@@ -49,7 +49,7 @@ Notes:
   `https://www.youtube.com/iframe_api` (`static/js/app.js`). That requires
   `script-src` (and usually `connect-src`) exceptions for `https://www.youtube.com`
   and often further player hosts. Prefer dropping the IFrame API and using
-  a plain sandboxed `<iframe src="https://www.youtube-nocookie.com/embed/...">`
+  a plain sandboxed `<iframe src="https://www.youtube.com/embed/...">`
   so `script-src` can stay `'self'`. If the API is kept, expect to iterate
   on CSP in a real browser; do not open `script-src` with `'unsafe-inline'`.
 - `frame-ancestors 'none'` replaces `X-Frame-Options: DENY`. Sending both is
@@ -72,12 +72,12 @@ Missing (tests are marked `xfail` until these exist):
 - `Permissions-Policy` (recommended starting point):
 
   ```
-  accelerometer=(), autoplay=(self "https://www.youtube-nocookie.com"),
+  accelerometer=(), autoplay=(self "https://www.youtube.com"),
   camera=(), display-capture=(),
-  encrypted-media=(self "https://www.youtube-nocookie.com"),
-  fullscreen=(self "https://www.youtube-nocookie.com"),
+  encrypted-media=(self "https://www.youtube.com"),
+  fullscreen=(self "https://www.youtube.com"),
   geolocation=(), gyroscope=(), microphone=(), payment=(),
-  picture-in-picture=(self "https://www.youtube-nocookie.com"), usb=(),
+  picture-in-picture=(self "https://www.youtube.com"), usb=(),
   interest-cohort=()
   ```
 
@@ -114,7 +114,7 @@ conflicting policies.
 ## Iframe sandbox
 
 The modal fallback in `static/js/app.js` builds an `<iframe>` with a
-`youtube-nocookie.com` `src` and an `allow` attribute, but **no `sandbox`**.
+`www.youtube.com` `src` and an `allow` attribute, but **no `sandbox`**.
 `YT.Player` (hero and modal) also injects an iframe and never sets
 `sandbox`. `hero.js` does query the injected iframe (for `tabIndex`) but
 that query runs immediately after `new YT.Player(...)`, so it may run
@@ -128,7 +128,7 @@ sandbox="allow-scripts allow-same-origin"
 
 `allow-scripts` plus `allow-same-origin` lets a framed page remove its own
 sandbox; that is an inherent trade-off of the YouTube player and is why
-`frame-src` must stay limited to `youtube-nocookie.com`.
+`frame-src` must stay limited to `www.youtube.com`.
 
 ## No rehosting
 

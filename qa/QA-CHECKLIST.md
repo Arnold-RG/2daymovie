@@ -61,7 +61,7 @@ than five seconds.
 ## Player modal
 
 - [ ] Open from a catalog card, a “See all” result, and “Watch trailer”
-- [ ] Embed URL is `https://www.youtube-nocookie.com/embed/...` (DevTools)
+- [ ] Embed URL is `https://www.youtube.com/embed/...` (DevTools)
 - [ ] Iframe has `sandbox="allow-scripts allow-same-origin"`
 - [ ] No download / “save video” / rehosted `mp4` or proxy
 - [ ] Error state appears if the video cannot play
@@ -88,7 +88,7 @@ than five seconds.
 ## Images and performance
 
 - [ ] Thumbnails use lazy loading except the first hero / first row (LCP)
-- [ ] `preconnect` to `https://www.youtube-nocookie.com` and `https://i.ytimg.com` is present
+- [ ] `preconnect` to `https://www.youtube.com` and `https://i.ytimg.com` is present
 - [ ] Broken thumbnail fallback (hqdefault after maxresdefault) works
 - [ ] Lighthouse (mobile and desktop) on the preview: record Performance and Accessibility scores; fix anything below 90 accessibility or a serious performance diagnostic (render-blocking, unsized images, huge hero videos on cellular)
 - [ ] Render cold start: hit `/healthz` after idle; record wait time. `/readyz` should return ready once `catalog.json` is readable. Document if the first document request is significantly slower than later ones.
@@ -123,7 +123,7 @@ counts and a private note if a hit is found.
 
 - [ ] `X-Content-Type-Options: nosniff`
 - [ ] `Referrer-Policy` present
-- [ ] `Content-Security-Policy` with `frame-src https://www.youtube-nocookie.com` only, `object-src 'none'`, `base-uri`, `frame-ancestors`, and no `unsafe-inline` / `unsafe-eval` (expected fail until Forge adds it)
+- [ ] `Content-Security-Policy` with `frame-src https://www.youtube.com` only, `object-src 'none'`, `base-uri`, `frame-ancestors`, and no `unsafe-inline` / `unsafe-eval` (expected fail until Forge adds it)
 - [ ] `Strict-Transport-Security` on the HTTPS Render host
 - [ ] `Permissions-Policy` present
 - [ ] Mixed content: none. All embeds, thumbs, and scripts are HTTPS.
