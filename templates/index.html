@@ -35,16 +35,6 @@
   <header class="nav" id="nav">
     <div class="nav__inner">
       <a class="brand" href="{{ base }}" aria-label="2DayMovie home"><span class="brand__mark" aria-hidden="true">2</span>Day<b>Movie</b></a>
-      <nav class="nav__links" id="navLinks" aria-label="Main">
-        <a href="#/" data-nav="home">Home</a>
-        <a href="#/all" data-nav="all">All movies</a>
-        {% if has_novelas %}<a href="#/novelas" data-nav="novelas">Telenovelas</a>{% endif %}
-        <a href="#/list" data-nav="list">My List</a>
-      </nav>
-      <span class="nav__gap"></span>
-      <button class="icon-btn" id="searchToggle" type="button" aria-label="Search" aria-expanded="false" aria-controls="searchForm">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.2 4.2-1.4 1.4-4.2-4.2A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
-      </button>
       <form class="search" id="searchForm" role="search" autocomplete="off">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.2 4.2-1.4 1.4-4.2-4.2A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
         <label class="sr" for="searchInput">Search movies</label>
@@ -52,14 +42,6 @@
       </form>
     </div>
   </header>
-
-  <div class="chipbar">
-    <nav class="chips" id="chips" aria-label="Genres">
-      <a class="chip" href="{{ base }}"{% if not page.view %} aria-current="page"{% endif %}>All</a>
-      {% for g in genres %}{% if g.count >= 4 %}<a class="chip" href="{{ base }}explore/{{ g.slug }}/">{{ g.name }}</a>{% endif %}{% endfor %}
-      {% if has_novelas %}<a class="chip" href="{{ base }}explore/telenovelas/">Telenovelas</a>{% endif %}
-    </nav>
-  </div>
 
   <main id="main" tabindex="-1">
     {% if not page.view %}<h1 class="sr" id="homeHeading">{{ page.h1 }}</h1>{% endif %}

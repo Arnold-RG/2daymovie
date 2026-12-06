@@ -57,21 +57,23 @@ def test_render_yaml_static_headers_match_app():
     assert got == SECURITY_HEADERS
 
 
-def test_home_page_has_navigation_search_filters_and_player(client):
+def test_home_page_has_logo_search_and_player(client):
     html = client.get("/").get_data(as_text=True)
-    for element_id in ("nav", "searchInput", "chips", "view", "detail", "playerFrame",
+    for element_id in ("nav", "searchInput", "searchForm", "view", "detail", "playerFrame",
                        "detailList", "detailShare", "detailRelated", "homeHeading"):
         assert f'id="{element_id}"' in html, element_id
-    assert 'href="#/list"' in html and 'href="#/all"' in html
+    assert 'aria-label="2DayMovie home"' in html
     assert "static/js/app.js" in html and "static/css/app.css" in html
-    for gone in ('id="hero"', "heroPlay", "heroDots", "heroPause", "hero.js", "search.js", "mobile.js", "trailers"):
+    for gone in ('id="hero"', "heroPlay", "heroDots", "heroPause", 'id="chips"', "nav__links",
+                 'id="navLinks"', 'id="searchToggle"', "hero.js", "search.js", "mobile.js", "trailers"):
         assert gone not in html, gone
 
 
-def test_genre_chips_are_server_rendered_links(client):
+def test_genre_landing_pages_remain_linked_for_crawlers(client):
     html = client.get("/").get_data(as_text=True)
+    assert 'id="chips"' not in html and "nav__links" not in html
     for g in ("Comedy", "Romance", "Drama", "Action"):
-        assert f'>{g}</a>' in html and f"explore/genre-{g.lower()}/" in html
+        assert f"explore/genre-{g.lower()}/" in html
 
 
 def test_static_assets_and_public_data_served(client):

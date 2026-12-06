@@ -312,8 +312,6 @@
     const fn = { home: renderHome, genre: renderGenre, origin: renderOrigin, novelas: renderNovelas,
       search: renderSearch, list: renderList, all: renderAll }[route.name] || renderHome;
     fn(root);
-    syncChips();
-    syncNavActive();
     if (route.name !== "home") window.scrollTo({ top: 0 });
     const homeH = $("#homeHeading");
     if (homeH) homeH.hidden = route.name !== "home";
@@ -551,50 +549,6 @@
     page();
     document.title = `${q} · Search · 2DayMovie`;
     announce(`${plural(hits.length, "result", "results")} for ${q}`);
-  }
-
-  /* ---------------- chip bar (genre nav) ---------------- */
-  function buildChips() {
-    const bar = $("#chips");
-    bar.textContent = "";
-    const add = (label, r, count) => {
-      const a = el("a", "chip", label);
-      a.href = hrefFor(r);
-      a.dataset.route = `${r.name}:${r.value || ""}`;
-      if (count != null) a.title = `${count} titles`;
-      bar.appendChild(a);
-    };
-    add("All", { name: "home" });
-    for (const g of genreList) if (g.count >= 4) add(g.name, { name: "genre", value: g.name }, g.count);
-    if (episodes.length) add("Telenovelas", { name: "novelas" }, episodes.length);
-    const sel = $("#genreSelect");
-    if (sel) {
-      sel.textContent = "";
-      const first = el("option", "", "Browse by genre");
-      first.value = "";
-      sel.appendChild(first);
-      for (const g of genreList) { const o = el("option", "", `${g.name} (${g.count})`); o.value = g.name; sel.appendChild(o); }
-    }
-  }
-  function syncChips() {
-    const key = route.name === "home" ? "home:" : route.name === "novelas" ? "novelas:" : route.name === "genre" ? `genre:${(genreList.find((g) => norm(g.name) === norm(route.value)) || {}).name || route.value}` : "";
-    let active = null;
-    document.querySelectorAll("#chips .chip").forEach((a) => {
-      const on = a.dataset.route === key;
-      if (on) { a.setAttribute("aria-current", "page"); active = a; } else a.removeAttribute("aria-current");
-    });
-    if (active && active.scrollIntoView) {
-      const bar = $("#chips");
-      const left = active.offsetLeft - (bar.clientWidth - active.clientWidth) / 2;
-      bar.scrollTo({ left: Math.max(0, left), behavior: reduceMotion.matches ? "auto" : "smooth" });
-    }
-  }
-  function syncNavActive() {
-    document.querySelectorAll("#navLinks a").forEach((a) => {
-      const on = a.dataset.nav === route.name;
-      a.classList.toggle("is-active", on);
-      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    });
   }
 
   /* ---------------- detail + player ---------------- */
@@ -861,13 +815,6 @@
       }, 160);
     });
     form.addEventListener("submit", (e) => { e.preventDefault(); const q = input.value.trim(); if (q) location.hash = hrefFor({ name: "search", value: q }); input.blur(); });
-    $("#searchToggle").addEventListener("click", () => {
-      const open = document.body.classList.toggle("search-open");
-      $("#searchToggle").setAttribute("aria-expanded", String(open));
-      if (open) input.focus();
-    });
-    const gs = $("#genreSelect");
-    if (gs) gs.addEventListener("change", () => { if (gs.value) location.hash = hrefFor({ name: "genre", value: gs.value }); gs.value = ""; });
   }
   async function share() {
     if (!current) return;
@@ -890,7 +837,6 @@
     try { await loadData(); }
     catch (_) { $("#loading").textContent = "The catalog could not be loaded. Please refresh the page."; return; }
     $("#loading").hidden = true;
-    buildChips();
     bind();
     render();
     const total = movies.length;

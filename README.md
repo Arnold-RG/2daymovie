@@ -4,7 +4,7 @@ A movies-only streaming guide: full-length films sorted by genre (comedy, romanc
 horror and more) and by country (Nollywood, Indian, French, Asian, Rwandan, international), plus a
 Telenovelas section of full episodes. Everything plays through official YouTube embeds; nothing is rehosted.
 
-Features: a clean header with brand, nav and search, genre rows and a sticky genre bar, filters (country, genre, length,
+Features: a clean header with the 2DayMovie title and search, genre rows, filters (country, genre, length,
 sort), instant search (press `/`), a movie detail view with description and an embedded player, "More like
 this", My List, "Continue watching" with resume position (saved only in the browser), share links
 (`?v=<id>`), crawlable genre and country landing pages with structured data, keyboard and screen-reader
@@ -14,7 +14,7 @@ support, reduced-motion support, and a lightweight, framework-free front end for
 
 | Path | What it is |
 | --- | --- |
-| `templates/index.html` | App shell (header, genre bar, content view, detail dialog) |
+| `templates/index.html` | App shell (header with title and search, content view, detail dialog) |
 | `static/css/app.css` | Dark cinematic theme, responsive, no inline styles |
 | `static/js/app.js` | Data loading, shelves, filters, search, detail dialog, player, My List, Continue watching |
 | `data/movies.json` | **The one public data source**: `{ generated, items, shows }`. Each item: `{ id, title, genre, genres[], origin, duration, year, added, description, thumbnail }`; telenovela episodes add `kind: "episode"`, `show`, `episode`, `language` |
