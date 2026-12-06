@@ -54,5 +54,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Check catalog and trailer video ids
+      - name: Check movie video ids
         run: python scripts/check_videos.py --delay 0.2 --workers 4

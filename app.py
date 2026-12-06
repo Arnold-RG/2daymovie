@@ -1,14 +1,13 @@
 """2DayMovie web app.
 
-templates/index.html is the app shell; static/ holds CSS and JS and data/ the
-catalog. scripts/export_site.py renders the same page to /index.html (served by
+templates/index.html is the app shell; static/ holds CSS and JS and data/movies.json
+is the one data source (movies only). scripts/export_site.py renders the same page to /index.html (served by
 the Render static site) and /docs (GitHub Pages), so all three stay in sync.
 Flask adds health, readiness and Prometheus metrics for the Docker service and
 redirects every legacy URL from the old site to the new home page.
 """
 from __future__ import annotations
 
-import datetime
 import hashlib
 import hmac
 import json
@@ -25,7 +24,7 @@ import seo
 load_dotenv()
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC_DATA = {"catalog.json", "trailers.json"}  # catalog_sources.json stays internal
+PUBLIC_DATA = {"movies.json"}  # catalog.json (raw discovery output) and catalog_sources.json stay internal
 
 REQUESTS = Counter("twodaymovie_http_requests_total", "Total HTTP requests", ["method", "endpoint", "status"])
 LATENCY = Histogram("twodaymovie_http_request_duration_seconds", "HTTP request latency", ["endpoint"])
@@ -71,41 +70,34 @@ LEGACY_PREFIXES = ("/library", "/movies", "/movie", "/series", "/watch", "/brows
 
 
 def load_catalog() -> dict:
-    return json.loads((ROOT / "data" / "catalog.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "data" / "movies.json").read_text(encoding="utf-8"))
 
 
 def _items(doc) -> list:
     return doc if isinstance(doc, list) else doc.get("items", [])
 
 
-def load_trailers() -> dict:
-    return json.loads((ROOT / "data" / "trailers.json").read_text(encoding="utf-8"))
-
-
-def first_trailer_id() -> str:
-    try:
-        return str(_items(load_trailers())[0]["youtube_id"])
-    except (OSError, ValueError, KeyError, IndexError):
+def _og_image(doc: dict | None = None) -> str:
+    """A real movie poster for social cards (newest title that is already in the catalogue)."""
+    doc = doc or load_catalog()
+    movies = [i for i in _items(doc) if i.get("kind") != "episode"]
+    if not movies:
         return ""
+    m = max(movies, key=lambda x: (x.get("added") or "", x["id"]))
+    return f"https://i.ytimg.com/vi/{m['id']}/hqdefault.jpg"
 
 
-def hero_first() -> dict:
-    """First hero slide, pre-rendered in the HTML so the title paints before any JS runs (LCP)."""
-    try:
-        t = _items(load_trailers())[0]
-        film, rel = str(t["title"]), str(t["release_date"])
-        d = datetime.date.fromisoformat(rel)
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
-        return {}
-    main, _, sub = film.partition(": ")
-    poster = t.get("poster") if t.get("poster") in ("sddefault", "hqdefault") else "maxresdefault"
-    return {"id": str(t["youtube_id"]), "film": film, "main": main, "sub": sub, "release": rel,
-            "release_fmt": f"{d.day} {d.strftime('%b')} {d.year}", "poster": poster}
-
-
-def _og_image() -> str:
-    tid = first_trailer_id()
-    return f"https://i.ytimg.com/vi/{tid}/hqdefault.jpg" if tid else ""
+def page_context(doc: dict, page: dict, base: str, site: str, csp_meta: str | None = None) -> dict:
+    """Everything templates/index.html needs for one page; shared with scripts/export_site.py."""
+    canonical = site + seo.page_path(page)
+    return {
+        "base": base, "csp_meta": CSP_META if csp_meta is None else csp_meta, "page": page, "canonical": canonical,
+        "og_image": _og_image(doc),
+        "genres": [{"name": g, "count": n, "slug": seo.genre_slug(g)} for g, n in seo.genres(doc)],
+        "has_novelas": any(p["slug"] == "telenovelas" for p in seo.pages(doc)),
+        "titles": seo.page_items(doc, page), "ld": seo.structured_data(doc, page, canonical, site),
+        "total": len(seo.movies_of(doc)),
+    }
 
 
 def asset_version() -> str:
@@ -122,7 +114,6 @@ def create_app() -> Flask:
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.jinja_env.keep_trailing_newline = True  # rendered/exported pages end with a newline, like the templates
     app.jinja_env.globals["asset_v"] = asset_version()
-    app.jinja_env.globals["hero_first"] = hero_first
 
     @app.before_request
     def _start_timer():
@@ -145,11 +136,11 @@ def create_app() -> Flask:
     @app.get("/readyz")
     def readyz():
         try:
-            videos = len(_items(load_catalog()))
-            trailers = len(_items(load_trailers()))
+            doc = load_catalog()
+            movies, episodes = len(seo.movies_of(doc)), len(seo.episodes_of(doc))
         except (OSError, ValueError, KeyError):
             return jsonify(status="not-ready"), 503
-        return jsonify(status="ready", videos=videos, trailers=trailers)
+        return jsonify(status="ready", movies=movies, episodes=episodes)
 
     @app.get("/metrics")
     def metrics():
@@ -166,13 +157,11 @@ def create_app() -> Flask:
         return resp
 
     def _page(slug: str, base: str):
-        catalog = load_catalog()
-        found = next((p for p in seo.pages(catalog) if p["slug"] == slug), None)
+        doc = load_catalog()
+        found = next((p for p in seo.pages(doc) if p["slug"] == slug), None)
         if found is None:
             abort(404)
-        return render_template("index.html", base=base, csp_meta=CSP_META, page=found,
-                               canonical=seo.SITE_URL + seo.page_path(found), og_image=_og_image(),
-                               lcp_id=first_trailer_id())
+        return render_template("index.html", **page_context(doc, found, base, seo.SITE_URL))
 
     @app.get("/")
     def index():

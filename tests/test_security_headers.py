@@ -58,7 +58,7 @@ def test_csp_frames_only_youtube_nocookie(client):
 
 
 def test_headers_on_static_and_error_responses(client):
-    for path in ("/static/js/app.js", "/data/catalog.json", "/does-not-exist"):
+    for path in ("/static/js/app.js", "/data/movies.json", "/does-not-exist"):
         assert "Content-Security-Policy" in client.get(path).headers
 
 
@@ -67,5 +67,6 @@ def test_no_inline_script_or_style_in_templates():
     from tests.helpers import ROOT
     for f in (ROOT / "templates").glob("*.html"):
         text = f.read_text(encoding="utf-8")
-        assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", text), f"inline script in {f.name}"
+        # JSON-LD is an inert data block (never executed), so CSP script-src does not apply to it
+        assert not re.search(r'<script(?![^>]*\bsrc=)(?![^>]*type="application/ld\+json")[^>]*>', text), f"inline script in {f.name}"
         assert "<style" not in text and " style=" not in text, f"inline style in {f.name}"

@@ -31,7 +31,7 @@ def test_sitemap_lists_every_page_section_and_genre(client):
         paths = [re.sub(r"^https://[^/]+/(2daymovie/)?", "", u) for u in locs]
         assert paths == [seo.page_path(p) for p in PAGES]
     slugs = {p["slug"] for p in PAGES}
-    for s in ("trailers", "movies", "series", "kids", "cartoons", "ai", "wildlife", "genres", "genre-drama", "genre-musical"):
+    for s in ("movies", "genre-comedy", "genre-romance", "genre-drama", "genre-action", "telenovelas", "origin-nollywood"):
         assert s in slugs, s
 
 
@@ -53,8 +53,8 @@ def test_each_page_renders_its_own_meta(client, page):
     assert unescape(re.search(r"<title>([^<]+)</title>", html).group(1)) == page["title"]
     assert unescape(re.search(r'<meta name="description" content="([^"]+)"', html).group(1)) == page["description"]
     assert f'<link rel="canonical" href="{seo.SITE_URL}{seo.page_path(page)}">' in html
-    if page["anchor"]:
-        assert f'data-start="{page["anchor"]}"' in html
+    if page["view"]:
+        assert f'data-view="{page["view"]}"' in html
         assert 'href="../../static/css/app.css?v=' in html and 'data-base="../../"' in html
     exported = ROOT / seo.page_path(page) / "index.html"
     assert exported.read_text(encoding="utf-8") == html, "export is stale: run scripts/export_site.py"
@@ -64,7 +64,19 @@ def test_unknown_explore_page_is_404(client):
     assert client.get("/explore/nope/").status_code == 404
 
 
-def test_page_ids_match_the_app():
-    js = (ROOT / "static/js/app.js").read_text()
-    assert f"const GENRE_MIN = {seo.GENRE_MIN};" in js
-    assert "const GENRES = [" + ", ".join(f'"{g}"' for g in seo.GENRES) + "];" in js
+def test_each_page_has_structured_data_and_crawlable_titles(client):
+    import json
+    for page in PAGES:
+        html = client.get("/" + seo.page_path(page)).get_data(as_text=True)
+        blob = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1)
+        graph = json.loads(blob)["@graph"]
+        kinds = {n["@type"] for n in graph}
+        assert {"WebSite", "ItemList"} <= kinds, page["slug"]
+        assert "<noscript>" in html and "<li>" in html, "titles must be readable without JavaScript"
+
+
+def test_home_has_no_featured_slideshow(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'id="hero"' not in html and "hero__" not in html
+    assert "hq720.jpg" not in html
+    assert 'id="homeHeading"' in html and 'id="nav"' in html and 'id="chips"' in html

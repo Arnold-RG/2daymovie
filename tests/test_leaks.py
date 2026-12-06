@@ -5,7 +5,7 @@ Scope (first-party only):
   - templates/
   - static/
   - the exported site under docs/
-  - public data files (data/catalog.json, data/trailers.json, and the
+  - public data files (data/movies.json and the
     copies under docs/data/)
 
 Out of scope: the YouTube player chrome inside a youtube-nocookie iframe
@@ -40,10 +40,8 @@ YT_CHANNEL = re.compile(r"youtube\.com/channel/", re.I)
 # Public JSON that the client renders as titles/rows. Kept separate from
 # HTML/asset scans so a title hit does not look like a template leak.
 PUBLIC_DATA_FILES = (
-    ROOT / "data" / "catalog.json",
-    ROOT / "data" / "trailers.json",
-    ROOT / "docs" / "data" / "catalog.json",
-    ROOT / "docs" / "data" / "trailers.json",
+    ROOT / "data" / "movies.json",
+    ROOT / "docs" / "data" / "movies.json",
 )
 
 

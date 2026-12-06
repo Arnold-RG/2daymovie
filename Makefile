@@ -14,7 +14,6 @@ run:
 
 catalog:
 	python -m pip install -r scripts/requirements.txt
-	python scripts/build_trailers.py
 	python scripts/build_catalog.py
 	python scripts/export_site.py --out docs
 

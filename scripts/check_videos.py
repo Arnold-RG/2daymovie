@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flag dead or non-embeddable YouTube ids in catalog.json and trailers.json.
+"""Flag dead or non-embeddable YouTube ids in data/movies.json.
 
 Checks, for every id:
   1. YouTube oEmbed (https://www.youtube.com/oembed?url=...&format=json)
@@ -43,7 +43,7 @@ PLACEHOLDER_HEIGHT = 90
 @dataclass
 class Result:
     youtube_id: str
-    source: str  # catalog | trailers
+    source: str  # catalog
     oembed_status: int | None
     oembed_verdict: str
     thumb_status: int | None
@@ -147,7 +147,7 @@ def thumb_verdict(status: int | None, body: bytes) -> tuple[str, str]:
     return "ok", ""
 
 
-def collect_ids(catalog: Path, trailers: Path) -> list[tuple[str, str]]:
+def collect_ids(catalog: Path) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     seen: set[str] = set()
     if catalog.is_file():
@@ -157,13 +157,6 @@ def collect_ids(catalog: Path, trailers: Path) -> list[tuple[str, str]]:
             if ident and ident not in seen:
                 seen.add(ident)
                 found.append((ident, "catalog"))
-    if trailers.is_file():
-        doc = json.loads(trailers.read_text(encoding="utf-8"))
-        for item in doc.get("items", doc if isinstance(doc, list) else []):
-            ident = item.get("youtube_id") or item.get("id")
-            if ident and ident not in seen:
-                seen.add(ident)
-                found.append((ident, "trailers"))
     return found
 
 
@@ -226,17 +219,16 @@ def format_table(results: list[Result]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog", type=Path, default=ROOT / "data" / "catalog.json")
-    parser.add_argument("--trailers", type=Path, default=ROOT / "data" / "trailers.json")
+    parser.add_argument("--catalog", type=Path, default=ROOT / "data" / "movies.json")
     parser.add_argument("--json", dest="json_out", type=Path, default=None, help="Write full JSON report")
     parser.add_argument("--delay", type=float, default=0.2, help="Minimum seconds between HTTP requests")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--timeout", type=float, default=15.0)
     args = parser.parse_args(argv)
 
-    ids = collect_ids(args.catalog, args.trailers)
+    ids = collect_ids(args.catalog)
     if not ids:
-        print("No youtube ids found in catalog/trailers", file=sys.stderr)
+        print("No youtube ids found in movies.json", file=sys.stderr)
         return 2
 
     limiter = RateLimiter(args.delay)
@@ -248,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
             if i % 50 == 0 or i == len(futs):
                 print(f"... {i}/{len(futs)} checked", file=sys.stderr)
 
-    # Stable order: catalog then trailers, original order
+    # Stable order: original order
     order = {ident: i for i, (ident, _) in enumerate(ids)}
     results.sort(key=lambda r: order[r.youtube_id])
 

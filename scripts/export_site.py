@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import seo  # noqa: E402
-from app import CSP_META, _og_image, app, first_trailer_id, load_catalog  # noqa: E402
+from app import app, load_catalog, page_context  # noqa: E402
 
-DATA = ["catalog.json", "trailers.json"]
+DATA = ["movies.json"]
 
 
 def render(name: str, **ctx) -> str:
@@ -37,7 +37,6 @@ def write_pages(target: Path, error_base: str = "/") -> None:
     is served at whatever nested path was not found."""
     target.mkdir(parents=True, exist_ok=True)
     catalog = load_catalog()
-    og = _og_image()
     explore = target / "explore"
     if explore.exists():
         shutil.rmtree(explore)
@@ -46,10 +45,9 @@ def write_pages(target: Path, error_base: str = "/") -> None:
         base = "../../" if rel else ""
         dest = target / rel / "index.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(render("index.html", base=base, csp_meta=CSP_META, page=p,
-                               canonical=seo.SITE_URL + rel, og_image=og,
-                               lcp_id=first_trailer_id()), encoding="utf-8")
+        dest.write_text(render("index.html", **page_context(catalog, p, base, seo.SITE_URL)), encoding="utf-8")
     (target / "404.html").write_text(render("404.html", base=error_base), encoding="utf-8")
+    from app import CSP_META
     (explore / "index.html").write_text(render("explore.html", base="../", csp_meta=CSP_META,
                                                canonical=seo.SITE_URL + "explore/movies/",
                                                pages=seo.explore_links(catalog)), encoding="utf-8")
