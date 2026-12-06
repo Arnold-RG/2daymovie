@@ -96,7 +96,7 @@
   };
 
   /* ---------------- data ---------------- */
-  let DB = { items: [], shows: {}, featured: [], generated: "" };
+  let DB = { items: [], shows: {}, generated: "" };
   const byId = new Map();
   let movies = [];          // kind !== "episode"
   let episodes = [];
@@ -257,87 +257,6 @@
     for (const s of liveShelves) s();
   }
 
-  /* ---------------- hero ---------------- */
-  const hero = { items: [], i: 0, timer: 0, paused: false, hover: false };
-  function heroLabelFor(v) {
-    return [v.origin, v.genre !== CATCH_ALL ? v.genre : "", v.year, fmtDuration(v.duration)].filter(Boolean).join(" · ");
-  }
-  function initHero() {
-    const root = $("#hero");
-    if (!root || !$("#heroDots")) return;
-    const featured = (DB.featured || []).map((id) => byId.get(id)).filter(Boolean);
-    hero.items = featured.length ? featured : movies.slice(0, 5);
-    const first = root.dataset.id;
-    const at = hero.items.findIndex((v) => v.id === first);
-    hero.i = at >= 0 ? at : 0;
-    const dots = $("#heroDots");
-    dots.textContent = "";
-    hero.items.forEach((v, i) => {
-      const d = el("button", "hero__dot");
-      d.type = "button";
-      d.setAttribute("aria-label", `Show ${v.title}`);
-      d.addEventListener("click", () => { showSlide(i); });
-      dots.appendChild(d);
-    });
-    $("#heroPause").addEventListener("click", (e) => {
-      hero.paused = !hero.paused;
-      e.currentTarget.setAttribute("aria-pressed", String(hero.paused));
-      e.currentTarget.setAttribute("aria-label", hero.paused ? "Resume slideshow" : "Pause slideshow");
-      $("#heroPauseIcon").setAttribute("d", hero.paused ? ICONS.play : ICONS.pause);
-      schedule();
-    });
-    root.addEventListener("pointerenter", () => { hero.hover = true; schedule(); });
-    root.addEventListener("pointerleave", () => { hero.hover = false; schedule(); });
-    root.addEventListener("focusin", () => { hero.hover = true; schedule(); });
-    root.addEventListener("focusout", () => { hero.hover = false; schedule(); });
-    document.addEventListener("visibilitychange", schedule);
-    $("#heroPlay").addEventListener("click", () => openDetail(hero.items[hero.i].id, { play: true }));
-    $("#heroInfo").addEventListener("click", () => openDetail(hero.items[hero.i].id));
-    let x0 = null;
-    root.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-    root.addEventListener("touchend", (e) => {
-      if (x0 == null) return;
-      const dx = e.changedTouches[0].clientX - x0;
-      x0 = null;
-      if (Math.abs(dx) > 50) showSlide(hero.i + (dx < 0 ? 1 : -1));
-    }, { passive: true });
-    syncDots();
-    schedule();
-  }
-  function showSlide(i) {
-    const n = hero.items.length;
-    hero.i = (i + n) % n;
-    const v = hero.items[hero.i];
-    const img = $("#heroImg");
-    const swap = () => {
-      img.src = thumb(v.id, "hq720");
-      img.alt = "";
-      $("#heroTitle").textContent = v.title;
-      $("#heroMeta").textContent = heroLabelFor(v);
-      $("#heroDesc").textContent = v.description || "";
-      $("#hero").dataset.id = v.id;
-      $("#heroBadge").textContent = v.added && v.added >= recentCutoff() ? "New on 2DayMovie" : "Featured";
-      syncDots();
-      img.classList.remove("is-out");
-    };
-    img.addEventListener("error", () => { img.src = thumb(v.id, "mqdefault"); }, { once: true });
-    if (reduceMotion.matches) { swap(); } else {
-      img.classList.add("is-out");
-      setTimeout(swap, 220);
-    }
-    schedule();
-  }
-  const recentCutoff = () => new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
-  function syncDots() {
-    document.querySelectorAll("#heroDots .hero__dot").forEach((d, i) => d.setAttribute("aria-current", String(i === hero.i)));
-  }
-  function schedule() {
-    clearTimeout(hero.timer);
-    if (hero.paused || hero.hover || reduceMotion.matches || document.hidden || hero.items.length < 2) return;
-    if (document.body.classList.contains("modal-open")) return;
-    hero.timer = setTimeout(() => showSlide(hero.i + 1), 8000);
-  }
-
   /* ---------------- routing ---------------- */
   // #/ home · #/genre/Comedy · #/origin/Nollywood · #/novelas · #/search/text · #/list · #/all
   const view = () => $("#view");
@@ -396,8 +315,8 @@
     syncChips();
     syncNavActive();
     if (route.name !== "home") window.scrollTo({ top: 0 });
-    $("#hero").hidden = route.name !== "home";
-    if (route.name === "home") schedule(); else clearTimeout(hero.timer);
+    const homeH = $("#homeHeading");
+    if (homeH) homeH.hidden = route.name !== "home";
   }
 
   /* ---------------- views ---------------- */
@@ -724,7 +643,6 @@
       lastFocus = document.activeElement;
       d.showModal();
       document.body.classList.add("modal-open");
-      clearTimeout(hero.timer);
       history.pushState({ movie: id }, "", withParam(id));
       pushed = true;
     } else {
@@ -880,7 +798,6 @@
     else { pushed = false; if (new URL(location.href).searchParams.has("v")) history.replaceState(history.state, "", withParam(null)); }
     refreshShelves();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
-    schedule();
   }
   window.addEventListener("popstate", () => {
     const d = dlg();
@@ -951,7 +868,6 @@
     });
     const gs = $("#genreSelect");
     if (gs) gs.addEventListener("change", () => { if (gs.value) location.hash = hrefFor({ name: "genre", value: gs.value }); gs.value = ""; });
-    window.addEventListener("scroll", () => $("#nav").classList.toggle("is-solid", window.scrollY > 24), { passive: true });
   }
   async function share() {
     if (!current) return;
@@ -975,7 +891,6 @@
     catch (_) { $("#loading").textContent = "The catalog could not be loaded. Please refresh the page."; return; }
     $("#loading").hidden = true;
     buildChips();
-    initHero();
     bind();
     render();
     const total = movies.length;

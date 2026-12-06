@@ -77,36 +77,22 @@ def _items(doc) -> list:
     return doc if isinstance(doc, list) else doc.get("items", [])
 
 
-def hero_first(doc: dict | None = None) -> dict:
-    """First hero slide, pre-rendered in the HTML so the title paints before any JS runs (LCP)."""
-    doc = doc or load_catalog()
-    by_id = {m["id"]: m for m in _items(doc)}
-    for vid in doc.get("featured", []):
-        m = by_id.get(vid)
-        if m:
-            bits = [m["origin"], m["genre"] if m["genre"] != seo.CATCH_ALL else "", m.get("year") or "", _fmt_duration(m["duration"])]
-            return {"id": m["id"], "title": m["title"], "meta": " · ".join(str(b) for b in bits if b),
-                    "description": m.get("description", ""), "added": m.get("added", "")}
-    return {}
-
-
-def _fmt_duration(sec: int) -> str:
-    h, m = divmod(round(sec / 60), 60)
-    return f"{h}h {m:02d}m" if h else f"{max(1, m)} min"
-
-
 def _og_image(doc: dict | None = None) -> str:
-    h = hero_first(doc)
-    return f"https://i.ytimg.com/vi/{h['id']}/hqdefault.jpg" if h else ""
+    """A real movie poster for social cards (newest title that is already in the catalogue)."""
+    doc = doc or load_catalog()
+    movies = [i for i in _items(doc) if i.get("kind") != "episode"]
+    if not movies:
+        return ""
+    m = max(movies, key=lambda x: (x.get("added") or "", x["id"]))
+    return f"https://i.ytimg.com/vi/{m['id']}/hqdefault.jpg"
 
 
 def page_context(doc: dict, page: dict, base: str, site: str, csp_meta: str | None = None) -> dict:
     """Everything templates/index.html needs for one page; shared with scripts/export_site.py."""
     canonical = site + seo.page_path(page)
-    hero = hero_first(doc)
     return {
         "base": base, "csp_meta": CSP_META if csp_meta is None else csp_meta, "page": page, "canonical": canonical,
-        "og_image": _og_image(doc), "hero": hero,
+        "og_image": _og_image(doc),
         "genres": [{"name": g, "count": n, "slug": seo.genre_slug(g)} for g, n in seo.genres(doc)],
         "has_novelas": any(p["slug"] == "telenovelas" for p in seo.pages(doc)),
         "titles": seo.page_items(doc, page), "ld": seo.structured_data(doc, page, canonical, site),

@@ -26,7 +26,6 @@
   <link rel="icon" href="{{ base }}static/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://i.ytimg.com">
   <link rel="preload" as="fetch" href="{{ base }}data/movies.json" crossorigin="anonymous">
-  {% if hero and not page.view %}<link rel="preload" as="image" href="https://i.ytimg.com/vi/{{ hero.id }}/hq720.jpg" fetchpriority="high">{% endif %}
   <link rel="stylesheet" href="{{ base }}static/css/app.css?v={{ asset_v }}">
   <script type="application/ld+json">{{ ld|safe }}</script>
 </head>
@@ -63,25 +62,7 @@
   </div>
 
   <main id="main" tabindex="-1">
-    {% if hero %}
-    <section class="hero" id="hero"{% if page.view %} hidden{% endif %} data-id="{{ hero.id }}" aria-roledescription="carousel" aria-label="Featured movies">
-      <img class="hero__img" id="heroImg" src="https://i.ytimg.com/vi/{{ hero.id }}/hq720.jpg" alt="" width="1280" height="720"{% if not page.view %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">
-      <div class="hero__body">
-        <span class="hero__badge" id="heroBadge">Featured</span>
-        <{{ "p" if page.view else "h1" }} class="hero__title" id="heroTitle">{{ hero.title }}</{{ "p" if page.view else "h1" }}>
-        <p class="hero__meta" id="heroMeta">{{ hero.meta }}</p>
-        <p class="hero__desc" id="heroDesc">{{ hero.description }}</p>
-        <div class="hero__cta">
-          <button class="btn btn--play" id="heroPlay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Play</button>
-          <button class="btn btn--ghost" id="heroInfo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></svg>More info</button>
-        </div>
-      </div>
-      <div class="hero__ctl">
-        <div class="hero__dots" id="heroDots" role="group" aria-label="Choose a featured movie"></div>
-        <button class="hero__pause" id="heroPause" type="button" aria-pressed="false" aria-label="Pause slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="heroPauseIcon" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button>
-      </div>
-    </section>
-    {% endif %}
+    {% if not page.view %}<h1 class="sr" id="homeHeading">{{ page.h1 }}</h1>{% endif %}
     <div id="view" class="view">
       <p class="loading" id="loading" role="status">Loading movies…</p>
       <div class="skel" aria-hidden="true"><span></span><span></span><span></span><span></span></div>

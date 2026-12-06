@@ -16,7 +16,7 @@ Inputs
 Nothing is invented: a genre is only added when the title, the plot text of the description or
 the video tags say so (see genres_from_evidence in build_catalog.py); titles with no evidence go
 to the catch-all "More Movies". Every video must be public, not live, not age-restricted, and pass
-both playable_in_embed and the oEmbed check.
+both playable_in_embed and the oEmbed check. Upcoming, premiere and not-yet-released videos are dropped.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ import json
 import re
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,6 +122,33 @@ def clean_description(text: str, denylist: list[str], limit: int = 320) -> str:
     return out
 
 
+# Title wording that marks the video itself as not yet released (not plot text, not channel CTAs).
+UNRELEASED_TITLE = re.compile(
+    r"\b(coming soon|coming-soon|not yet released|releasing soon|scheduled premiere)\b|"
+    r"\bupcoming\s+(movie|film|premiere|release)\b|"
+    r"(?:^|\||[-–—])\s*premiere(?:\s|$)",
+    re.I,
+)
+UNRELEASED_STATUS = {"is_upcoming", "is_premiere"}
+
+
+def unreleased_reason(title: str, m: dict | None) -> str | None:
+    """Return a reason if this video is upcoming / scheduled / not yet released."""
+    ls = (m or {}).get("live_status")
+    if ls in UNRELEASED_STATUS:
+        return f"live_status {ls}"
+    u = (m or {}).get("upload_date") or ""
+    today = date.today().strftime("%Y%m%d")
+    if re.fullmatch(r"\d{8}", u) and u > today:
+        return f"future upload date {u}"
+    if UNRELEASED_TITLE.search(title or ""):
+        return "title marks it as upcoming or a premiere"
+    years = [int(y) for y in re.findall(r"\b(20\d{2})\b", title or "")]
+    if any(y > date.today().year for y in years):
+        return "future release year in title"
+    return None
+
+
 def meta_ok(m: dict | None) -> bool:
     return bool(m) and bool(m.get("title")) and m.get("oembed") == 200 and (m.get("age_limit") or 0) == 0 \
         and m.get("availability") in ("public", "unlisted", None) and m.get("live_status") in ("not_live", "was_live", None) \
@@ -184,6 +211,10 @@ def build_movies(meta_dir: Path | None, denylist: list[str]):
             dropped.append((vid, it["title"], "not embeddable / unavailable at build time"))
             continue
         title = it["title"]
+        why = unreleased_reason(title, m)
+        if why:
+            dropped.append((vid, title, why))
+            continue
         genres = tag_genres(title, m, it["genres"][1:])
         yr = YEAR_RE.search(title)
         item = {
@@ -232,6 +263,9 @@ def build_telenovelas(flat: Path, meta_dir: Path | None, denylist: list[str]):
         m = read_meta(meta_dir, vid)
         if meta_dir and not meta_ok(m):
             dropped.append((vid, raw, "not embeddable / unavailable at build time")); continue
+        why = unreleased_reason(title, m)
+        if why:
+            dropped.append((vid, raw, why)); continue
         em = EP_SPLIT.search(title)
         head = title[: em.start()].strip(" -–—:|") if em else title
         show = next((name for name, pat in SHOWS if pat.search(head)), None)
@@ -259,39 +293,6 @@ def build_telenovelas(flat: Path, meta_dir: Path | None, denylist: list[str]):
     return items, shows, dropped
 
 
-def has_wide_poster(vid: str) -> bool:
-    """hq720.jpg is a true 16:9 poster; older uploads only have the letterboxed hqdefault."""
-    import urllib.request
-    try:
-        req = urllib.request.Request(f"https://i.ytimg.com/vi/{vid}/hq720.jpg", method="HEAD",
-                                     headers={"User-Agent": "2DayMovieCatalog/1.0"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            return r.status == 200
-    except Exception:
-        return False
-
-
-def pick_featured(movies: list[dict], n: int = 6) -> list[str]:
-    """Hero slides: the newest uploads that have a real description and a wide poster, one origin at a time."""
-    by_origin: dict[str, list[dict]] = {}
-    for m in sorted(movies, key=lambda x: (x["added"], x["title"]), reverse=True):
-        if m["added"] and len(m["description"]) >= 80 and m["duration"] >= 3600:
-            by_origin.setdefault(m["origin"], []).append(m)
-    order = sorted(by_origin, key=lambda o: -len(by_origin[o]))
-    picks: list[str] = []
-    depth = 0
-    while len(picks) < n and depth < 6:
-        for o in order:
-            if len(picks) >= n:
-                break
-            if depth < len(by_origin[o]):
-                m = by_origin[o][depth]
-                if has_wide_poster(m["id"]):
-                    picks.append(m["id"])
-        depth += 1
-    return picks
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--meta", type=Path)
@@ -309,7 +310,7 @@ def main() -> int:
     items = sorted(movies, key=lambda x: (x["genre"], x["title"].casefold(), x["id"])) + nov_items
     ids = [i["id"] for i in items]
     assert len(ids) == len(set(ids)), "duplicate ids"
-    doc = {"generated": datetime.now().astimezone().isoformat(timespec="seconds"), "featured": pick_featured(movies), "items": items}
+    doc = {"generated": datetime.now().astimezone().isoformat(timespec="seconds"), "items": items}
     if shows:
         doc["shows"] = {k: shows[k] for k in sorted(shows)}
     OUT.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
@@ -317,7 +318,9 @@ def main() -> int:
     print(json.dumps({"movies": len(movies), "episodes": len(nov_items), "dropped": len(dropped), "episodes_skipped": len(nov_dropped),
                       "primary": dict(c.most_common())}, ensure_ascii=False))
     if args.report:
+        unreleased = [x for x in dropped + nov_dropped if "upcoming" in x[2] or "premiere" in x[2] or x[2].startswith("live_status") or x[2].startswith("future ")]
         args.report.write_text(json.dumps({"dropped_movies": dropped, "skipped_episodes": nov_dropped,
+                                           "unreleased": unreleased,
                                            "catch_all": [(i["id"], i["title"]) for i in movies if i["genre"] == CATCH_ALL]},
                                           ensure_ascii=False, indent=1))
     return 0

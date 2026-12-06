@@ -75,7 +75,8 @@ def test_each_page_has_structured_data_and_crawlable_titles(client):
         assert "<noscript>" in html and "<li>" in html, "titles must be readable without JavaScript"
 
 
-def test_home_prerenders_the_first_featured_movie(client):
+def test_home_has_no_featured_slideshow(client):
     html = client.get("/").get_data(as_text=True)
-    assert 'id="hero"' in html and 'data-id="' in html and 'fetchpriority="high"' in html
-    assert '<link rel="preload" as="image" href="https://i.ytimg.com/vi/' in html
+    assert 'id="hero"' not in html and "hero__" not in html
+    assert "hq720.jpg" not in html
+    assert 'id="homeHeading"' in html and 'id="nav"' in html and 'id="chips"' in html

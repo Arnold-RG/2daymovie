@@ -4,7 +4,7 @@ A movies-only streaming guide: full-length films sorted by genre (comedy, romanc
 horror and more) and by country (Nollywood, Indian, French, Asian, Rwandan, international), plus a
 Telenovelas section of full episodes. Everything plays through official YouTube embeds; nothing is rehosted.
 
-Features: cinematic featured slideshow, genre rows and a sticky genre bar, filters (country, genre, length,
+Features: a clean header with brand, nav and search, genre rows and a sticky genre bar, filters (country, genre, length,
 sort), instant search (press `/`), a movie detail view with description and an embedded player, "More like
 this", My List, "Continue watching" with resume position (saved only in the browser), share links
 (`?v=<id>`), crawlable genre and country landing pages with structured data, keyboard and screen-reader
@@ -14,14 +14,14 @@ support, reduced-motion support, and a lightweight, framework-free front end for
 
 | Path | What it is |
 | --- | --- |
-| `templates/index.html` | App shell (header, genre bar, featured hero, content view, detail dialog) |
+| `templates/index.html` | App shell (header, genre bar, content view, detail dialog) |
 | `static/css/app.css` | Dark cinematic theme, responsive, no inline styles |
 | `static/js/app.js` | Data loading, shelves, filters, search, detail dialog, player, My List, Continue watching |
-| `data/movies.json` | **The one public data source**: `{ generated, featured, items, shows }`. Each item: `{ id, title, genre, genres[], origin, duration, year, added, description, thumbnail }`; telenovela episodes add `kind: "episode"`, `show`, `episode`, `language` |
+| `data/movies.json` | **The one public data source**: `{ generated, items, shows }`. Each item: `{ id, title, genre, genres[], origin, duration, year, added, description, thumbnail }`; telenovela episodes add `kind: "episode"`, `show`, `episode`, `language` |
 | `data/catalog.json` | Raw discovery output of `scripts/build_catalog.py` (internal, never served). Only its `movies` items feed `movies.json` |
 | `data/catalog_sources.json` | Internal only: video id to source channel id (never served, never published) |
 | `scripts/channels.json` | The source channel list (private, kept out of git) |
-| `scripts/build_movies.py` | Builds `data/movies.json` (genre assignment, descriptions, featured picks, telenovela episodes) |
+| `scripts/build_movies.py` | Builds `data/movies.json` (genre assignment, descriptions, telenovela episodes; upcoming titles are dropped) |
 | `scripts/fetch_meta.py` | Fetches the per-video YouTube metadata `build_movies.py` reads |
 | `seo.py` | Page titles, descriptions, JSON-LD, sitemap and robots.txt for `/explore/<slug>/` pages |
 | `app.py` | Flask: renders the shell, serves `data/movies.json`, `/healthz`, `/readyz`, `/metrics` |

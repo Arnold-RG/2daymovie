@@ -16,16 +16,16 @@ EPISODE_KEYS = KEYS | {"kind", "show", "episode", "language"}
 
 
 def test_top_level_shape():
-    assert set(DOC) <= {"generated", "featured", "items", "shows"}
+    assert set(DOC) <= {"generated", "items", "shows"}
+    assert "featured" not in DOC
     assert re.match(r"\d{4}-\d{2}-\d{2}T", DOC["generated"])
-    assert ITEMS and 6 <= len(DOC["featured"]) <= 8
+    assert ITEMS
 
 
 def test_ids_unique_and_valid_youtube_ids():
     ids = [i["id"] for i in ITEMS]
     assert len(ids) == len(set(ids))
     assert all(YT_ID.match(i) for i in ids)
-    assert all(i in set(ids) for i in DOC["featured"])
 
 
 def test_movie_fields():
@@ -61,7 +61,19 @@ def test_genre_rows_are_populated():
     assert Counter(m["genre"] for m in MOVIES)["More Movies"] < 0.25 * len(MOVIES), "catch-all stays small"
 
 
-def test_featured_have_descriptions():
-    by = {m["id"]: m for m in MOVIES}
-    for vid in DOC["featured"]:
-        assert vid in by and len(by[vid]["description"]) >= 80
+def test_no_unreleased_or_upcoming_titles():
+    """Every catalogue item is already released and playable: no premieres, coming-soon or future dates."""
+    from datetime import date
+    today = date.today()
+    title_pat = re.compile(
+        r"\b(coming soon|coming-soon|not yet released|releasing soon|scheduled premiere)\b|"
+        r"\bupcoming\s+(movie|film|premiere|release)\b",
+        re.I,
+    )
+    for i in ITEMS:
+        assert not title_pat.search(i["title"]), i["title"]
+        if i.get("added"):
+            assert i["added"] <= today.isoformat(), (i["id"], i["added"])
+        years = [int(y) for y in re.findall(r"\b(20\d{2})\b", i["title"])]
+        assert all(y <= today.year for y in years), i["title"]
+        assert i["duration"] > 0

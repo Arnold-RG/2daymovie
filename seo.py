@@ -126,9 +126,7 @@ def page_items(doc, p: dict, limit: int = 60) -> list[dict]:
     elif view == "novelas":
         ms = episodes_of(doc)
     elif view == "":
-        ids = doc.get("featured", []) if isinstance(doc, dict) else []
-        by = {m["id"]: m for m in ms}
-        ms = [by[i] for i in ids if i in by] + [m for m in sorted(ms, key=lambda x: x.get("added", ""), reverse=True) if m["id"] not in ids]
+        ms = sorted(ms, key=lambda x: x.get("added", ""), reverse=True)
     return ms[:limit]
 
 

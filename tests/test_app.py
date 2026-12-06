@@ -57,14 +57,14 @@ def test_render_yaml_static_headers_match_app():
     assert got == SECURITY_HEADERS
 
 
-def test_home_page_has_navigation_hero_search_filters_and_player(client):
+def test_home_page_has_navigation_search_filters_and_player(client):
     html = client.get("/").get_data(as_text=True)
-    for element_id in ("hero", "heroPlay", "heroDots", "heroPause", "searchInput", "chips", "view", "detail", "playerFrame",
-                       "detailList", "detailShare", "detailRelated"):
+    for element_id in ("nav", "searchInput", "chips", "view", "detail", "playerFrame",
+                       "detailList", "detailShare", "detailRelated", "homeHeading"):
         assert f'id="{element_id}"' in html, element_id
     assert 'href="#/list"' in html and 'href="#/all"' in html
     assert "static/js/app.js" in html and "static/css/app.css" in html
-    for gone in ("hero.js", "search.js", "mobile.js", "trailers"):
+    for gone in ('id="hero"', "heroPlay", "heroDots", "heroPause", "hero.js", "search.js", "mobile.js", "trailers"):
         assert gone not in html, gone
 
 

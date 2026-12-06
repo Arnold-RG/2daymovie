@@ -61,9 +61,12 @@ def test_home_genres_search_detail_and_continue_watching(site, browser, size, mo
     page.goto(site, wait_until="networkidle")
     page.wait_for_selector(".shelf .card")
     assert page.evaluate("document.documentElement.scrollWidth - innerWidth") == 0, "no sideways scroll"
-    assert page.locator("#hero .hero__title").inner_text().strip()
+    assert page.locator("#hero").count() == 0
     titles = page.locator(".shelf__title").all_inner_texts()
     assert "Comedy" in titles and "Romance" in titles
+    # Page starts at the genre rows, not a featured slideshow.
+    first_shelf = page.locator(".shelf").first.bounding_box()
+    assert first_shelf and first_shelf["y"] < 200
 
     page.locator("#chips .chip", has_text="Comedy").click()
     page.wait_for_selector(".page-head__title")
@@ -99,5 +102,5 @@ def test_genre_landing_page_opens_on_its_genre(site, browser):
     page.goto(site + "explore/genre-comedy/", wait_until="networkidle")
     page.wait_for_selector(".grid .card")
     assert page.locator(".page-head__title").inner_text() == "Comedy"
-    assert page.locator("#hero").is_hidden()
+    assert page.locator("#hero").count() == 0
     assert not errors, errors
