@@ -8,10 +8,10 @@ Scope (first-party only):
   - public data files (data/movies.json and the
     copies under docs/data/)
 
-Out of scope: the YouTube player chrome inside a youtube-nocookie iframe
+Out of scope: the YouTube player chrome inside a YouTube iframe
 (uploader name, avatar, channel link). That UI is controlled by YouTube
 and cannot be hidden by us. These tests never fetch iframe, oEmbed, or
-youtube.com / youtube-nocookie.com content.
+youtube.com content.
 
 Denylist values are never included in assertion messages (counts and paths only).
 """

@@ -29,16 +29,16 @@ PUBLIC_DATA = {"movies.json"}  # catalog.json (raw discovery output) and catalog
 REQUESTS = Counter("twodaymovie_http_requests_total", "Total HTTP requests", ["method", "endpoint", "status"])
 LATENCY = Histogram("twodaymovie_http_request_duration_seconds", "HTTP request latency", ["endpoint"])
 
-YT_NOCOOKIE = "https://www.youtube-nocookie.com"
-# The IFrame API loader and its widget script come from www.youtube.com; every
-# player frame is youtube-nocookie.com and thumbnails come from i.ytimg.com.
+YT_PLAYER = "https://www.youtube.com"
+# The IFrame API loader, the widget script and every player frame come from
+# www.youtube.com; thumbnails come from i.ytimg.com.
 CSP_DIRECTIVES = {
     "default-src": "'self'",
     "script-src": "'self' https://www.youtube.com",
     "style-src": "'self'",
     "img-src": "'self' data: https://i.ytimg.com",
     "connect-src": "'self'",
-    "frame-src": YT_NOCOOKIE,
+    "frame-src": YT_PLAYER,
     "media-src": "'none'",
     "object-src": "'none'",
     "base-uri": "'self'",
@@ -48,7 +48,7 @@ CSP_DIRECTIVES = {
 CSP = "; ".join(f"{k} {v}" for k, v in CSP_DIRECTIVES.items())
 # <meta> CSP for hosts that cannot send headers (GitHub Pages); frame-ancestors is header-only.
 CSP_META = "; ".join(f"{k} {v}" for k, v in CSP_DIRECTIVES.items() if k != "frame-ancestors")
-_YT = f'(self "{YT_NOCOOKIE}")'
+_YT = f'(self "{YT_PLAYER}")'
 # /metrics stays disabled unless METRICS_TOKEN is at least this long (e.g. `openssl rand -hex 32`).
 METRICS_TOKEN_MIN = 32
 
