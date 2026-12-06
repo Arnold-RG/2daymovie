@@ -79,4 +79,5 @@ def test_home_has_no_featured_slideshow(client):
     html = client.get("/").get_data(as_text=True)
     assert 'id="hero"' not in html and "hero__" not in html
     assert "hq720.jpg" not in html
-    assert 'id="homeHeading"' in html and 'id="nav"' in html and 'id="chips"' in html
+    assert 'id="homeHeading"' in html and 'id="nav"' in html and 'id="searchInput"' in html
+    assert 'id="chips"' not in html and "nav__links" not in html

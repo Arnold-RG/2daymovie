@@ -62,13 +62,24 @@ def test_home_genres_search_detail_and_continue_watching(site, browser, size, mo
     page.wait_for_selector(".shelf .card")
     assert page.evaluate("document.documentElement.scrollWidth - innerWidth") == 0, "no sideways scroll"
     assert page.locator("#hero").count() == 0
+    assert page.locator("#chips").count() == 0
+    assert page.locator("#navLinks").count() == 0
+    assert page.locator("#searchInput").is_visible()
+    # Logo and search share one header row, including on a 390px phone.
+    brand = page.locator(".brand").bounding_box()
+    search = page.locator("#searchForm").bounding_box()
+    nav = page.locator("#nav").bounding_box()
+    assert brand and search and nav
+    assert abs(brand["y"] - search["y"]) < 12
+    assert brand["x"] < search["x"]
+    assert brand["y"] + brand["height"] <= nav["y"] + nav["height"] + 2
     titles = page.locator(".shelf__title").all_inner_texts()
     assert "Comedy" in titles and "Romance" in titles
-    # Page starts at the genre rows, not a featured slideshow.
+    assert page.locator(".section-title", has_text="Telenovelas").count() == 1
     first_shelf = page.locator(".shelf").first.bounding_box()
     assert first_shelf and first_shelf["y"] < 200
 
-    page.locator("#chips .chip", has_text="Comedy").click()
+    page.locator(".shelf").filter(has=page.locator(".shelf__title", has_text="Comedy")).locator(".shelf__more").click()
     page.wait_for_selector(".page-head__title")
     assert page.locator(".page-head__title").inner_text() == "Comedy"
     assert page.locator(".grid .tile").count() > 10
